@@ -1,36 +1,60 @@
-# 🏦 Credit Risk Scoring & Regulatory Modeling
+# 🏦 Credit Card Fraud Detection & Risk Analytics
 
 ## 📌 Project Overview
-In the banking industry, "Black Box" models are often rejected by regulators due to lack of interpretability. This project builds a **Basel-compliant Application Scorecard** using Logistic Regression to predict the **Probability of Default (PD)** of loan applicants.
 
-Beyond binary classification, the engine calculates the **Expected Loss (EL)** and maps the risk probability to a standard **FICO-like Credit Score (300-850)**, bridging the gap between Data Science and Financial Risk Management.
+This project demonstrates a machine learning workflow for detecting potentially fraudulent credit card transactions. It compares an unsupervised anomaly detector with a supervised, class-weighted classifier and exports transaction-level risk scores for an interactive Power BI dashboard.
+
+It is a batch analytics proof of concept on synthetic data, not a live banking integration or a production fraud-blocking system.
 
 ## 💼 Business Problem
-- **Issue:** Minimizing NPL (Non-Performing Loans) while maintaining a competitive approval rate.
-- **Goal:** Build a transparent decision engine to Approve/Reject loans based on quantitative risk.
-- **Regulatory Requirement:** The model must be interpretable to justify adverse actions (loan denials) to customers and auditors.
+
+- Fraudulent payments can create financial losses while unnecessary alerts increase customer friction.
+- Fraud is a rare-event classification problem; overall accuracy can conceal missed fraudulent transactions.
+- A risk-ranked review queue can help analysts prioritize investigation and explore decision thresholds.
 
 ## 🛠️ Tech Stack
-- **Language:** Python
-- **Libraries:** Scikit-Learn (Pipeline, ColumnTransformer), Pandas, NumPy.
-- **Modeling:** Logistic Regression (Selected for regulatory compliance).
-- **Visualization:** Power BI (Portfolio Health Dashboard).
+
+- **Python:** pandas, NumPy, scikit-learn
+- **Models:** Isolation Forest and Random Forest
+- **Evaluation:** classification report, precision-recall curve and area under the curve (PR-AUC), confusion matrix
+- **Visualization:** Power BI
 
 ## 📊 Methodology
-1. **Data Simulation:** Generated a dataset of 10,000 applicants with realistic features like *Debt-to-Income (DTI)* ratio, *Home Ownership*, and *Credit History*.
-2. **Feature Engineering:** Calculated financial ratios critical for solvency analysis.
-3. **Modeling:** Trained a Logistic Regression model with balanced class weights to handle default rarity.
-4. **Scorecard Calibration:**
-   - Calibrated **Probability of Default (PD)**.
-   - Scaled Log-Odds to a 300-850 point range.
-   - Calculated **Expected Loss (EL = PD × LGD × EAD)** assuming a 60% LGD.
 
-## 📈 Key Results
-- **Model Accuracy:** Achieved an ROC-AUC > 0.75.
-- **Risk Segmentation:** Successfully stratified the portfolio into risk buckets (Poor to Exceptional).
-- **Financial Impact:** The Power BI dashboard allows the CRO (Chief Risk Officer) to simulate how changing the "Cut-off Score" impacts the bank's provisions (Expected Loss).
+1. **Synthetic data generation:** create 50,000 transactions with time of day, amount, three simulated numeric features (V1–V3), and a fraud label generated through probabilistic rules. The configured Isolation Forest contamination is 0.5%; the observed label rate is printed by the script.
+2. **Train/test split:** use a stratified 70/30 split with a fixed random seed.
+3. **Anomaly detection:** fit Isolation Forest on training features and map anomalies to a binary fraud prediction on the test set.
+4. **Supervised classification:** train a Random Forest with 100 estimators and balanced class weights, then generate test-set predictions and probabilities.
+5. **Evaluation:** report Random Forest precision, recall, F1, PR-AUC, and confusion-matrix counts on the held-out test set. The script also computes Isolation Forest predictions; it does not currently print separate evaluation metrics for that model.
+6. **Dashboard export:** score the full simulated dataset and assign illustrative review statuses: Auto-Block (score > 0.80), Manual Review (score > 0.40), and Approved (otherwise). These statuses are simulated recommendations only.
+
+## 📈 Outputs
+
+- Classification report and PR-AUC printed to the terminal.
+- Counts of detected frauds, missed frauds and false alarms.
+- `fraud_detection_powerbi.csv` with transaction features, labels, model probabilities, illustrative action status and potential loss avoided.
+- `Credit_Card_Fraud_Detection_Dashboard.pbix` for exploratory analysis in Power BI.
+
+The exported dashboard scores include training records; they should not be interpreted as independent validation. Potential loss avoided is a simulated amount, not realized savings. No numeric performance claim is made without an independently verified run.
 
 ## 🚀 How to Run
-1. Run the script: `python finance_project_credit_risk.py`
-2. The script will export `credit_risk_powerbi.csv`.
-3. Import the CSV into Power BI to analyze the Risk Exposure.
+
+Run from the project directory in a Python environment:
+
+```bash
+pip install pandas numpy scikit-learn
+python finance_project_fraud.py
+```
+
+The script creates `outputs_finance_fraud/fraud_detection_powerbi.csv`. Open the included Power BI dashboard and point its data source to that file (or import the CSV into a new report).
+
+## ⚠️ Limitations & Next Steps
+
+- Fraud labels and feature patterns are synthetic; real-world generalization is unverified.
+- The current implementation performs batch scoring, not streaming or real-time payment authorization.
+- Before production use, validate on authorized, representative historical data using a time-based split; assess calibration, thresholds, false positives, monitoring, privacy and operational controls.
+- Any real blocking or investigation decision requires suitable governance and human oversight.
+
+---
+
+**Author:** Glauber Rocha
